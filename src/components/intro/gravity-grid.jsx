@@ -4,309 +4,205 @@
 // passes per star, an SVG tree of that size kills frame rate on mid-range
 // laptops. Canvas batches it into one paint per frame.
 //
-// The mouse acts as a moving "gravity well" - depending on `interaction`, stars
-// either pull toward it, push away from it, or swirl around it. On `exploding`,
-// the field is blasted outward from the screen center over ~1s, then fades.
+// The pointer acts as a moving "gravity well" - depending on `interaction`,
+// stars either pull toward it, push away from it, or swirl around it. On
+// `exploding`, the field is blasted outward from the screen center over ~1s,
+// then fades. The math lives in lib/star-field.js; this file only draws.
 
-import React from 'react';
-import { STAR_PALETTES } from '../../theme.js';
+import { useEffect, useRef } from 'react';
+import { CANVAS_THEMES, STAR_PALETTES } from '../../theme.js';
+import useTheme from '../../hooks/use-theme.jsx';
+import {
+  blastOffset,
+  createStars,
+  driftStar,
+  hexWithAlpha,
+  loadOpacity,
+  wellInfluence,
+  wellOffset,
+} from '../../lib/star-field.js';
+
+const WELL_TONES = {
+  attract: '125, 249, 255',
+  repel: '255, 110, 199',
+  swirl: '180, 140, 255',
+};
 
 export default function GravityGrid({ exploding = false, fadeOut = false, tweaks = {} }) {
-  const {
-    palette = 'cosmic',
-    starDensity = 180,
-    mouseStrength = 80,
-    interaction = 'attract', // attract | repel | swirl
-    showGrid = true,
-    twinkle = true,
-  } = tweaks;
+  const { theme } = useTheme();
+  const canvasRef = useRef(null);
 
-  const canvasRef = React.useRef(null);
-  const tweaksRef = React.useRef(tweaks);
-  React.useEffect(() => {
-    tweaksRef.current = { palette, starDensity, mouseStrength, interaction, showGrid, twinkle };
-  }, [palette, starDensity, mouseStrength, interaction, showGrid, twinkle]);
+  // Props are mirrored into a ref so the draw loop below can run for the
+  // whole life of the component without being torn down on every change.
+  const live = useRef({ tweaks, theme });
+  useEffect(() => {
+    live.current = { tweaks, theme };
+  }, [tweaks, theme]);
 
-  // All animation state is held in a ref so React re-renders don't reset it.
-  const state = React.useRef({
-    t0: performance.now(),
-    explodeStart: 0,
-    fadeOutStart: 0,
-    raf: 0,
-    mouse: { x: 0, y: 0, has: false },
-    smoothMouse: { x: 0, y: 0 },
-    stars: [],
-    starsKey: '',
-  });
-
-  React.useEffect(() => {
-    if (exploding && !state.current.explodeStart) {
-      state.current.explodeStart = performance.now();
-    }
+  const clock = useRef({ explodeStart: 0, fadeOutStart: 0 });
+  useEffect(() => {
+    if (exploding && !clock.current.explodeStart) clock.current.explodeStart = performance.now();
   }, [exploding]);
-
-  React.useEffect(() => {
-    if (fadeOut && !state.current.fadeOutStart) {
-      state.current.fadeOutStart = performance.now();
-    }
+  useEffect(() => {
+    if (fadeOut && !clock.current.fadeOutStart) clock.current.fadeOutStart = performance.now();
   }, [fadeOut]);
 
-  const buildStars = React.useCallback((count, W, H) => {
-    const arr = [];
-    for (let i = 0; i < count; i++) {
-      arr.push({
-        x: Math.random() * W,
-        y: Math.random() * H,
-        baseSize: 0.25 + Math.random() * 0.45,
-        phase: Math.random() * Math.PI * 2,
-        speed: 0.6 + Math.random() * 2.4,
-        colorIdx: Math.floor(Math.random() * 6),
-        vx: (Math.random() - 0.5) * 0.05,
-        vy: (Math.random() - 0.5) * 0.05,
-        depth: 0.3 + Math.random() * 0.9, // affects how strongly the star reacts
-      });
-    }
-    state.current.stars = arr;
-  }, []);
-
-  React.useEffect(() => {
+  useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
     const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
+    let W = window.innerWidth;
+    let H = window.innerHeight;
     const resize = () => {
+      W = window.innerWidth;
+      H = window.innerHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
-      canvas.style.width = window.innerWidth + 'px';
-      canvas.style.height = window.innerHeight + 'px';
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
     window.addEventListener('resize', resize);
 
-    state.current.smoothMouse.x = window.innerWidth / 2;
-    state.current.smoothMouse.y = window.innerHeight / 2;
-    state.current.mouse.x = window.innerWidth / 2;
-    state.current.mouse.y = window.innerHeight / 2;
-
+    // The well follows the pointer with a little lag (`smooth`) so it glides.
+    const pointer = { x: W / 2, y: H / 2 };
+    const smooth = { x: W / 2, y: H / 2 };
     const onMove = (e) => {
-      const x = e.touches ? e.touches[0].clientX : e.clientX;
-      const y = e.touches ? e.touches[0].clientY : e.clientY;
-      state.current.mouse.x = x;
-      state.current.mouse.y = y;
-      state.current.mouse.has = true;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
     };
-    window.addEventListener('mousemove', onMove, { passive: true });
-    window.addEventListener('touchmove', onMove, { passive: true });
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerdown', onMove, { passive: true });
 
-    buildStars(tweaksRef.current.starDensity, window.innerWidth, window.innerHeight);
-    state.current.starsKey = String(tweaksRef.current.starDensity);
+    let stars = [];
+    let starCount = -1;
+    const t0 = performance.now();
+    let raf;
 
     const draw = () => {
       const now = performance.now();
-      const t = (now - state.current.t0) / 1000;
-      const W = window.innerWidth;
-      const H = window.innerHeight;
-      const tw = tweaksRef.current;
+      const t = (now - t0) / 1000;
+      const tw = live.current.tweaks;
+      const look = CANVAS_THEMES[live.current.theme] || CANVAS_THEMES.dark;
 
-      // rebuild stars if density changed live
-      const wantKey = String(tw.starDensity);
-      if (wantKey !== state.current.starsKey) {
-        buildStars(tw.starDensity, W, H);
-        state.current.starsKey = wantKey;
+      if (tw.starDensity !== starCount) {
+        starCount = tw.starDensity;
+        stars = createStars(starCount, W, H);
       }
 
-      const m = state.current.mouse;
-      const sm = state.current.smoothMouse;
-      sm.x += (m.x - sm.x) * 0.12;
-      sm.y += (m.y - sm.y) * 0.12;
+      smooth.x += (pointer.x - smooth.x) * 0.12;
+      smooth.y += (pointer.y - smooth.y) * 0.12;
 
-      // Loading flicker - a deliberately uneven fade-in for the first ~3s.
-      let opacity;
-      if (t < 0.4) opacity = 0;
-      else {
-        const base = Math.min(1, (t - 0.4) / 3.2);
-        const flicker =
-          (Math.sin(t * 11.3) * 0.5 + Math.sin(t * 5.1 + 1.4) * 0.5) * 0.35 * (1 - base);
-        opacity = Math.max(0, Math.min(1, base + flicker));
-        if (t < 2.5 && Math.sin(t * 17 + Math.cos(t * 3)) > 0.92) opacity *= 0.3;
-      }
-
-      let explodeT = 0;
-      if (state.current.explodeStart) {
-        explodeT = (now - state.current.explodeStart) / 1000;
-      }
-      const cellExpand = 1 + Math.pow(explodeT, 2.4) * 8;
+      const { explodeStart, fadeOutStart } = clock.current;
+      const explodeT = explodeStart ? (now - explodeStart) / 1000 : 0;
       const wellActive = explodeT > 0 ? Math.max(0, 1 - explodeT * 1.4) : 1;
+      let opacity = loadOpacity(t);
+      if (fadeOutStart) opacity *= Math.max(0, 1 - (now - fadeOutStart) / 700);
 
-      if (state.current.fadeOutStart) {
-        const k = (now - state.current.fadeOutStart) / 700;
-        opacity *= Math.max(0, 1 - k);
-      }
-
-      // background
-      ctx.fillStyle = '#050616';
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = look.background;
       ctx.fillRect(0, 0, W, H);
 
-      // Optional grid lines, also distorted by the mouse well.
-      if (tw.showGrid) {
-        const cell = 80 * cellExpand;
-        const wellStrength = tw.mouseStrength * wellActive * (tw.interaction === 'repel' ? -0.55 : 1);
-        const cx = sm.x;
-        const cy = sm.y;
-        const distort = (x, y) => {
-          const dx = x - cx;
-          const dy = y - cy;
-          const d = Math.sqrt(dx * dx + dy * dy) + 1;
-          const pull = (wellStrength * 110) / (d + 60);
-          const factor = 1 - pull / d;
-          return [cx + dx * factor, cy + dy * factor];
-        };
+      if (tw.showGrid) drawGrid(ctx, W, H, smooth, tw, wellActive, opacity, explodeT);
 
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = `rgba(120, 150, 220, ${0.22 * opacity})`;
-        for (let yy = -cell * 4; yy < H + cell * 4; yy += cell) {
-          ctx.beginPath();
-          let first = true;
-          for (let xx = -cell * 2; xx <= W + cell * 2; xx += cell / 6) {
-            const [px, py] = distort(xx, yy);
-            if (first) { ctx.moveTo(px, py); first = false; }
-            else ctx.lineTo(px, py);
-          }
-          ctx.stroke();
-        }
-        for (let xx = -cell * 4; xx < W + cell * 4; xx += cell) {
-          ctx.beginPath();
-          let first = true;
-          for (let yy = -cell * 2; yy <= H + cell * 2; yy += cell / 6) {
-            const [px, py] = distort(xx, yy);
-            if (first) { ctx.moveTo(px, py); first = false; }
-            else ctx.lineTo(px, py);
-          }
-          ctx.stroke();
-        }
-      }
-
-      // Soft halo around the cursor - colored by interaction mode.
+      // Soft halo around the pointer, colored by interaction mode.
       if (wellActive > 0 && opacity > 0.05) {
-        const grad = ctx.createRadialGradient(sm.x, sm.y, 0, sm.x, sm.y, 280);
-        const tone =
-          tw.interaction === 'repel' ? '255, 110, 199'
-          : tw.interaction === 'swirl' ? '180, 140, 255'
-          : '125, 249, 255';
+        const tone = look.wellTone || WELL_TONES[tw.interaction] || WELL_TONES.attract;
+        const grad = ctx.createRadialGradient(smooth.x, smooth.y, 0, smooth.x, smooth.y, 280);
         grad.addColorStop(0, `rgba(${tone}, ${0.22 * opacity * wellActive})`);
         grad.addColorStop(0.45, `rgba(${tone}, ${0.06 * opacity * wellActive})`);
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        grad.addColorStop(1, `rgba(${tone}, 0)`);
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, W, H);
       }
 
-      // Stars - three passes per star: wide halo, mid glow, bright core.
-      const palette2 = STAR_PALETTES[tw.palette] || STAR_PALETTES.cosmic;
-      const stars = state.current.stars;
-      const explodeBlast =
-        explodeT > 0 ? Math.min(1, explodeT * 1.4) * 1400 * Math.pow(explodeT, 1.6) : 0;
-
-      ctx.globalCompositeOperation = 'lighter';
+      // Stars - a few stacked discs each, per the theme's starPasses.
+      const palette = STAR_PALETTES[look.palette || tw.palette] || STAR_PALETTES.cosmic;
+      ctx.globalCompositeOperation = look.blend;
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
-        s.x += s.vx;
-        s.y += s.vy;
-        if (s.x < -10) s.x = W + 10;
-        if (s.x > W + 10) s.x = -10;
-        if (s.y < -10) s.y = H + 10;
-        if (s.y > H + 10) s.y = -10;
+        driftStar(s, W, H);
 
-        const dx = s.x - sm.x;
-        const dy = s.y - sm.y;
-        const d = Math.sqrt(dx * dx + dy * dy) + 0.5;
-        const influence = Math.max(0, 1 - d / 340) * s.depth * wellActive;
-        let ox = 0, oy = 0;
-        if (influence > 0 && tw.mouseStrength > 0) {
-          const f = tw.mouseStrength * influence * 0.55;
-          if (tw.interaction === 'repel') {
-            ox =  (dx / d) * f;
-            oy =  (dy / d) * f;
-          } else if (tw.interaction === 'swirl') {
-            ox = (-dy / d) * f * 1.1;
-            oy =  (dx / d) * f * 1.1;
-          } else {
-            ox = -(dx / d) * f;
-            oy = -(dy / d) * f;
-          }
-        }
-
-        // Outward blast on explode
-        let ex = 0, ey = 0;
-        if (explodeBlast > 0) {
-          const ccx = W / 2;
-          const ccy = H / 2;
-          const ddx = s.x - ccx;
-          const ddy = s.y - ccy;
-          const dd = Math.sqrt(ddx * ddx + ddy * ddy) + 1;
-          const blast = explodeBlast / (dd + 30);
-          ex = (ddx / dd) * blast;
-          ey = (ddy / dd) * blast;
-        }
-
+        const dx = s.x - smooth.x;
+        const dy = s.y - smooth.y;
+        const influence = wellInfluence(Math.hypot(dx, dy), s.depth, wellActive);
+        const { ox, oy } = wellOffset(dx, dy, influence, tw.mouseStrength, tw.interaction);
+        const { ex, ey } = blastOffset(s.x, s.y, W / 2, H / 2, explodeT);
         const px = s.x + ox + ex;
         const py = s.y + oy + ey;
 
-        const tw_ = tw.twinkle ? 0.55 + 0.45 * Math.sin(t * s.speed + s.phase) : 0.85;
-        const glowBoost = 1 + influence * 1.6;
-        const sizeBoost = 1 + influence * 0.8;
-        const size = s.baseSize * sizeBoost;
-        const color = palette2[s.colorIdx % palette2.length];
-        const alpha = Math.max(0, Math.min(1, tw_ * opacity * (1 - explodeT * 0.6)));
+        const twinkle = tw.twinkle ? 0.55 + 0.45 * Math.sin(t * s.speed + s.phase) : 0.85;
+        const alpha = Math.max(0, Math.min(1, twinkle * opacity * (1 - explodeT * 0.6)));
+        const glow = 1 + influence * 1.6;
+        const size = s.baseSize * (1 + influence * 0.8);
+        const color = palette[s.colorIdx % palette.length];
 
-        // wide soft halo - the "blur" illusion
-        ctx.fillStyle = hexWithAlpha(color, alpha * 0.28 * glowBoost);
-        ctx.beginPath();
-        ctx.arc(px, py, size * 8, 0, Math.PI * 2);
-        ctx.fill();
-        // mid glow
-        ctx.fillStyle = hexWithAlpha(color, alpha * 0.55 * glowBoost);
-        ctx.beginPath();
-        ctx.arc(px, py, size * 3, 0, Math.PI * 2);
-        ctx.fill();
-        // tiny bright core
-        ctx.fillStyle = hexWithAlpha('#ffffff', alpha * 0.9);
-        ctx.beginPath();
-        ctx.arc(px, py, size * 0.8, 0, Math.PI * 2);
-        ctx.fill();
+        // Widest pass first: soft halo (the "blur" illusion), then the glow,
+        // and last the small core, which is the only pass that is not boosted
+        // near the pointer.
+        const passes = look.starPasses;
+        for (let k = 0; k < passes.length; k++) {
+          const core = k === passes.length - 1;
+          const [radius, strength] = passes[k];
+          ctx.fillStyle = core
+            ? hexWithAlpha(look.starCore || color, alpha * strength)
+            : hexWithAlpha(color, alpha * strength * glow);
+          ctx.beginPath();
+          ctx.arc(px, py, size * radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
-      ctx.globalCompositeOperation = 'source-over';
 
-      state.current.raf = requestAnimationFrame(draw);
+      raf = requestAnimationFrame(draw);
     };
     draw();
+
     return () => {
-      cancelAnimationFrame(state.current.raf);
+      cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('touchmove', onMove);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onMove);
     };
-  }, [buildStars]);
+  }, []);
 
   return (
     <canvas
       ref={canvasRef}
-      style={{
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        display: 'block',
-      }}
+      aria-hidden="true"
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }}
     />
   );
 }
 
-function hexWithAlpha(hex, a) {
-  if (hex[0] !== '#') return hex;
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, a))})`;
+// Optional grid lines, bent by the same well as the stars. Off by default
+// (see VISUALS.showGrid in config.js).
+function drawGrid(ctx, W, H, well, tw, wellActive, opacity, explodeT) {
+  const cell = 80 * (1 + Math.pow(explodeT, 2.4) * 8);
+  const strength = tw.mouseStrength * wellActive * (tw.interaction === 'repel' ? -0.55 : 1);
+  const distort = (x, y) => {
+    const dx = x - well.x;
+    const dy = y - well.y;
+    const d = Math.hypot(dx, dy) + 1;
+    const factor = 1 - (strength * 110) / (d + 60) / d;
+    return [well.x + dx * factor, well.y + dy * factor];
+  };
+  const line = (from, to, step, at) => {
+    ctx.beginPath();
+    for (let v = from; v <= to; v += step) {
+      const [px, py] = at(v);
+      if (v === from) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  };
+
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = `rgba(120, 150, 220, ${0.22 * opacity})`;
+  for (let y = -cell * 4; y < H + cell * 4; y += cell) {
+    line(-cell * 2, W + cell * 2, cell / 6, (x) => distort(x, y));
+  }
+  for (let x = -cell * 4; x < W + cell * 4; x += cell) {
+    line(-cell * 2, H + cell * 2, cell / 6, (y) => distort(x, y));
+  }
 }

@@ -1,19 +1,42 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta name="robots" content="noindex" />
     <meta charset="utf-8" />
-    <title>Parsa Jafari - Software Developer</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&family=JetBrains+Mono:wght@400;500;700&display=swap"
-      rel="stylesheet"
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Parsa Jafari · the pixel portfolio</title>
+    <meta
+      name="description"
+      content="Parsa Jafari's 2026 portfolio: a star field you can push around, a spiral you walk along, and a small pixel meadow of projects. Kept online as a project."
     />
+    <!-- Kept out of search on purpose: parsaj.dev is the current site. -->
+    <meta name="robots" content="noindex" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://pixel.parsaj.dev/" />
+    <meta property="og:title" content="Parsa Jafari · the pixel portfolio" />
+    <meta
+      property="og:description"
+      content="A star field you can push around, a spiral you walk along, and a small pixel meadow of projects."
+    />
+    <meta property="og:image" content="https://pixel.parsaj.dev/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Set the theme before the first paint so there is no flash. Light is
+      // the default; see src/lib/theme-store.js for the same lookup.
+      try {
+        var t = localStorage.getItem('pixel-theme');
+        document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      This page is an interactive scene and needs JavaScript. The current site is at
+      <a href="https://parsaj.dev">parsaj.dev</a>.
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

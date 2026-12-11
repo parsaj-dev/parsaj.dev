@@ -1,11 +1,10 @@
-// Drifting clouds across the sky. Each cloud has a hanging banner with a
-// label; clicking opens the matching FogPanel. Position + speed vary per
+// Drifting clouds across the sky. Each cloud is a button with a hanging
+// banner; pressing it opens the matching panel. Position + speed vary per
 // cloud so the sky doesn't feel mechanical.
 
-import React from 'react';
+import { useState } from 'react';
 import { PixelCloud } from '../pixel/decor.jsx';
 import { FONTS } from '../../theme.js';
-import FogPanel from './fog-panel.jsx';
 
 const CLOUDS = [
   { id: 'about',        label: 'About Me',     accent: '#d18a4a', top: '6%',  duration: 95,  delay: 0,  scale: 1.0,  dir: 'ltr' },
@@ -17,17 +16,23 @@ const CLOUDS = [
 
 // Exported so the mobile scene can reuse it inside its own sky band.
 // `cloudW` / `cloudH` default to the desktop dimensions.
+//
+// The drift keyframes own the outer element's transform, so the per-cloud
+// scale and the hover lift go on the inner wrapper instead.
 export function DriftCloud({
   id, label, accent, top, duration, delay, scale, dir, onClick,
   cloudW = 240, cloudH = 100,
 }) {
-  const [hover, setHover] = React.useState(false);
+  const [hover, setHover] = useState(false);
   const bannerW = Math.max(96, label.length * 11 + 24);
   const bannerH = 28;
   const tilt = (id.charCodeAt(0) % 5) - 2; // a tiny "this banner is hand-tied" lean
 
   return (
-    <div
+    <button
+      type="button"
+      className="plain-button drift-cloud"
+      aria-label={label}
       style={{
         position: 'absolute',
         top,
@@ -35,26 +40,29 @@ export function DriftCloud({
         right: dir === 'rtl' ? '-260px'  : undefined,
         animation: `${dir === 'rtl' ? 'cloudDriftRtl' : 'cloudDrift'} ${duration}s linear infinite`,
         animationDelay: `-${delay}s`,
-        cursor: 'pointer',
-        transition: 'transform 0.25s ease',
-        transform: `scale(${scale}) ${hover ? 'translateY(-3px)' : ''}`,
         zIndex: 30,
         pointerEvents: 'auto',
       }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      onClick={(e) => { e.stopPropagation(); onClick(id); }}
+      onFocus={() => setHover(true)}
+      onBlur={() => setHover(false)}
+      onClick={() => onClick(id)}
     >
       <div
         style={{
           position: 'relative',
+          width: cloudW,
+          transition: 'transform 0.25s ease, filter 0.25s ease',
+          transform: `scale(${scale}) translateY(${hover ? -3 : 0}px)`,
           filter: hover
             ? 'drop-shadow(0 6px 12px rgba(255,255,255,0.5))'
             : 'drop-shadow(0 4px 8px rgba(0,0,0,0.10))',
-          width: cloudW,
         }}
       >
-        <PixelCloud width={cloudW} height={cloudH} hover={hover} />
+        <div className="cloud-body">
+          <PixelCloud width={cloudW} height={cloudH} hover={hover} />
+        </div>
 
         {/* hanging banner */}
         <div
@@ -108,23 +116,18 @@ export function DriftCloud({
           </div>
         </div>
       </div>
-    </div>
+    </button>
   );
 }
 
-export default function CloudsLayer({ visible }) {
-  const [openKey, setOpenKey] = React.useState(null);
-
+export default function CloudsLayer({ visible, onOpen }) {
   if (!visible) return null;
 
   return (
-    <>
-      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 30 }}>
-        {CLOUDS.map((c) => (
-          <DriftCloud key={c.id} {...c} onClick={setOpenKey} />
-        ))}
-      </div>
-      {openKey && <FogPanel contentKey={openKey} onClose={() => setOpenKey(null)} />}
-    </>
+    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 30 }}>
+      {CLOUDS.map((c) => (
+        <DriftCloud key={c.id} {...c} onClick={onOpen} />
+      ))}
+    </div>
   );
 }

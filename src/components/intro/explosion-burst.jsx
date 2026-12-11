@@ -2,17 +2,17 @@
 // shoot outward + a soft radial flash fades over ~1.2s. Self-contained - calls
 // `onDone` once when the animation lands.
 
-import React from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const PARTICLE_COUNT = 36;
 const COLORS = ['#ffd14a', '#ff8a3a', '#fff3c2', '#f2c84b'];
 
 export default function ExplosionBurst({ origin, onDone }) {
-  const [t, setT] = React.useState(0);
-  const onDoneRef = React.useRef(onDone);
-  React.useEffect(() => { onDoneRef.current = onDone; }, [onDone]);
+  const [t, setT] = useState(0);
+  const onDoneRef = useRef(onDone);
+  useEffect(() => { onDoneRef.current = onDone; }, [onDone]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     let raf;
     const start = performance.now();
     const tick = (now) => {

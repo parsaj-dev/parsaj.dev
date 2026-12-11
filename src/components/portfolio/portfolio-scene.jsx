@@ -1,10 +1,10 @@
 // Pastoral landing scene. Composes the sky/hills, decor scatter, the pond,
-// project billboards, and the drifting clouds layer on top. Owns two pieces
-// of state: which billboard is expanded, and which "Read More" panel is open.
+// project billboards, and the drifting clouds layer on top. Owns one piece of
+// state: which billboard is expanded. Panels are opened through `onOpenPanel`
+// and rendered by App, so the Guide menu can open the same ones.
 
-import React from 'react';
+import { useState } from 'react';
 import { PROJECTS } from '../../data/projects.js';
-import { PROJECT_DETAILS } from '../../data/content.jsx';
 import {
   PixelTree,
   PixelFlower,
@@ -18,7 +18,6 @@ import SkyAndHills from './sky-and-hills.jsx';
 import Pond from './pond.jsx';
 import { ProjectPost, ProjectSign } from './project-billboard.jsx';
 import CloudsLayer from './clouds-layer.jsx';
-import FogPanel from './fog-panel.jsx';
 import MobilePortfolioScene from './mobile-portfolio-scene.jsx';
 import useIsMobile from '../../hooks/use-is-mobile.js';
 
@@ -97,26 +96,26 @@ function fireflyStyle(i) {
     animation: `floatBob ${dur}s ease-in-out infinite alternate, twinkleDot 2.${i % 9}s ease-in-out infinite`,
     animationDelay: `-${i * 0.4}s`,
     pointerEvents: 'none',
+    zIndex: 6, // above the night tint, so they glow after dark
   };
 }
 
-export default function PortfolioScene({ visible }) {
+export default function PortfolioScene({ visible, onOpenPanel }) {
   const isMobile = useIsMobile();
-  const [expandedId, setExpandedId] = React.useState(null);
-  const [readMoreId, setReadMoreId] = React.useState(null);
+  const [expandedId, setExpandedId] = useState(null);
 
   // Narrow viewports get a completely different layout (vertical journey)
   // rather than a squeezed-down version of the desktop scene.
-  if (isMobile) return <MobilePortfolioScene visible={visible} />;
+  if (isMobile) return <MobilePortfolioScene visible={visible} onOpenPanel={onOpenPanel} />;
 
   return (
-    <div
+    <main
       style={{
         position: 'absolute',
         inset: 0,
         overflow: 'hidden',
         opacity: visible ? 1 : 0,
-        pointerEvents: visible ? 'auto' : 'none',
+        visibility: visible ? 'visible' : 'hidden',
         transition: 'opacity 0.6s ease',
       }}
     >
@@ -184,6 +183,18 @@ export default function PortfolioScene({ visible }) {
         <div key={`ff-${i}`} style={fireflyStyle(i)} />
       ))}
 
+      {/* Night: a blue layer multiplied over the ground. The mask keeps it
+          off the sky, which has its own night gradient. */}
+      <div
+        className="night-fade night-tint"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          zIndex: 4,
+          maskImage: 'linear-gradient(180deg, transparent 40%, #000 54%)',
+        }}
+      />
+
       {/* Posts always sit at low z so an expanded sign never lifts its post
           above neighbouring signs. */}
       {PROJECTS.map((p) => (
@@ -201,16 +212,12 @@ export default function PortfolioScene({ visible }) {
             project={p}
             expanded={expandedId === p.id}
             onToggle={() => setExpandedId(expandedId === p.id ? null : p.id)}
-            onReadMore={() => setReadMoreId(p.id)}
+            onReadMore={() => onOpenPanel(p.id)}
           />
         </div>
       ))}
 
-      <CloudsLayer visible={visible} />
-
-      {readMoreId && PROJECT_DETAILS[readMoreId] && (
-        <FogPanel data={PROJECT_DETAILS[readMoreId]} onClose={() => setReadMoreId(null)} />
-      )}
+      <CloudsLayer visible={visible} onOpen={onOpenPanel} />
 
       {/* subtle vignette */}
       <div
@@ -221,6 +228,6 @@ export default function PortfolioScene({ visible }) {
           background: 'radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.18) 100%)',
         }}
       />
-    </div>
+    </main>
   );
 }

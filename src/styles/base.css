@@ -1,17 +1,63 @@
+/* Theme tokens. Light ("day") is the default; `data-theme="dark"` on <html>
+   swaps in the night values. Components read these through var(), so the
+   switch never needs a React re-render. Canvas colors live in theme.js. */
+
 :root {
-  --ink: #ffffff;
-  --space: #060611;
-  --grid: rgba(140, 170, 230, 0.55);
-  --grass-1: #6abe4a;
-  --grass-2: #58a83c;
-  --grass-3: #3f8a2c;
-  --sky-1: #92d6ff;
-  --sky-2: #c8ecff;
-  --dirt-1: #a67149;
-  --dirt-2: #7a4f30;
-  --wood-1: #c79360;
-  --wood-2: #7a4a26;
-  --wood-3: #4f2e15;
+  /* page behind the intro canvas, also what shows before React mounts */
+  --page-bg: #f4efe6;
+
+  /* header, hints and the other chrome that floats over the scenes */
+  --ui-ink: #1d2b3a;
+  --ui-sub: rgba(29, 43, 58, 0.72);
+  --ui-accent: #c2571a;
+  --ui-pill-bg: rgba(255, 255, 255, 0.6);
+  --ui-pill-border: rgba(29, 43, 58, 0.25);
+  --ui-name-shadow: 2px 2px 0 rgba(255, 255, 255, 0.5);
+  --ui-rise-glow: 0 2px 10px rgba(255, 255, 255, 0.9);
+  --ui-rise-shadow: 0 4px 14px rgba(29, 43, 58, 0.18);
+  --focus-ring: #1d2b3a;
+
+  /* the meadow */
+  --night: 0; /* 0 by day, 1 by night; drives every cross-fade in the scene */
+  --sky-top: #84caff;
+  --sky-mid: #b9e2ff;
+  --sky-low: #d3f0e6;
+  --cloud-filter: none;
+  --sign-filter: none;
+
+  /* read-more panels */
+  --panel-ink: #3a2a16;
+  --panel-muted: #75593a;
+  --panel-tag-bg: #ffffff;
+  --panel-card-bg: rgba(255, 255, 255, 0.6);
+  --panel-backdrop: rgba(20, 30, 50, 0.35);
+}
+
+:root[data-theme='dark'] {
+  --page-bg: #050616;
+
+  --ui-ink: #ffffff;
+  --ui-sub: rgba(220, 235, 255, 0.8);
+  --ui-accent: #9ec3ff;
+  --ui-pill-bg: rgba(15, 20, 40, 0.5);
+  --ui-pill-border: rgba(180, 200, 240, 0.32);
+  --ui-name-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+  --ui-rise-glow: 0 0 16px rgba(150, 200, 255, 0.6), 0 2px 12px rgba(0, 0, 0, 0.8);
+  --ui-rise-shadow: 0 0 18px rgba(150, 200, 255, 0.4);
+  --focus-ring: #ffd14a;
+
+  --night: 1;
+  --sky-top: #0a0f2e;
+  --sky-mid: #1a2452;
+  --sky-low: #33416f;
+  --cloud-filter: brightness(0.5) saturate(0.7) hue-rotate(10deg);
+  --sign-filter: brightness(0.92);
+
+  --panel-ink: #ece6da;
+  --panel-muted: #a9a294;
+  --panel-tag-bg: rgba(255, 255, 255, 0.07);
+  --panel-card-bg: rgba(255, 255, 255, 0.05);
+  --panel-backdrop: rgba(2, 4, 14, 0.6);
 }
 
 html,
@@ -20,11 +66,12 @@ body {
   padding: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--space);
+  background: var(--page-bg);
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  color: var(--ink);
+  color: var(--ui-ink);
   user-select: none;
   -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 * {
@@ -36,10 +83,73 @@ body {
   inset: 0;
 }
 
+/* One visible focus ring everywhere. The white halo keeps it readable on the
+   busy scene whichever theme is on. */
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.55);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* A button that should look like whatever it wraps (billboards, clouds). */
+.plain-button {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: inherit;
+  cursor: pointer;
+}
+
 /* used by anything that wants pixel-art crispness */
 .pixel,
 .pixel * {
   image-rendering: pixelated;
   image-rendering: -moz-crisp-edges;
   image-rendering: crisp-edges;
+}
+
+/* ── Night ──────────────────────────────────────────────────────────────────
+   The scene is drawn once, in daylight. Night is a deep blue layer multiplied
+   over the ground, a second sky faded in over the first, and a moon. Signs and
+   fireflies sit above the tint, so they stay lit. */
+
+.night-fade {
+  opacity: var(--night);
+  transition: opacity 0.8s ease;
+  pointer-events: none;
+}
+
+.day-fade {
+  opacity: calc(1 - var(--night));
+  transition: opacity 0.8s ease;
+  pointer-events: none;
+}
+
+.night-tint {
+  background: #27358a;
+  mix-blend-mode: multiply;
+}
+
+.cloud-body {
+  filter: var(--cloud-filter);
+  transition: filter 0.8s ease;
+}
+
+.sign-face {
+  filter: var(--sign-filter);
+  transition: filter 0.8s ease;
+}
+
+/* Clouds are links to the bio. A moving target is a poor button, so a cloud
+   holds still while the pointer or keyboard focus is on it. */
+.drift-cloud:hover,
+.drift-cloud:focus-visible {
+  animation-play-state: paused;
 }
