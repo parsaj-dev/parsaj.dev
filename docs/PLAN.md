@@ -4,7 +4,7 @@ Goal: the 2026 pixel-art portfolio, now at pixel.parsaj.dev, reads as a finished
 its own right. Every claim about it can be checked in the code or by running one command.
 No invented numbers. Running cost stays at $0 (static site on GitHub Pages).
 
-## What it is now (2026-12-11)
+## What it was (2026-12-11, before this work)
 
 A single-page React app with no UI library. A canvas star field that bends around the
 pointer, a spiral you walk by holding the mouse, a white flash, then a pastoral scene where
@@ -31,33 +31,33 @@ What an interviewer would poke at:
   lands on main.
 - **One look.** Dark intro, bright scene, no theme choice.
 
-## What makes it stronger
+## What makes it stronger (all landed 2026-12-11)
 
 1. **An intro that respects the visitor**
-   - [ ] Skip button from the first frame; hold Space, Enter or an arrow key to walk.
-   - [ ] Reduced-motion visitors and `#scene` links land straight in the scene.
-   - [ ] Pointer events with proper release (pointer cancel, window blur).
-   - [ ] One animation loop moves the character and draws the trail. No per-frame React
+   - [x] Skip button from the first frame; hold Space, Enter or an arrow key to walk.
+   - [x] Reduced-motion visitors and `#scene` links land straight in the scene.
+   - [x] Pointer events with proper release (pointer cancel, window blur).
+   - [x] One animation loop moves the character and draws the trail. No per-frame React
          state above the spiral.
 2. **Real controls**
-   - [ ] Billboards, clouds and panel buttons are buttons with names and expanded state.
-   - [ ] Panels are dialogs: Escape closes, focus moves in and returns.
-   - [ ] A plain "Guide" menu lists every section and project, so nobody has to chase a
+   - [x] Billboards, clouds and panel buttons are buttons with names and expanded state.
+   - [x] Panels are dialogs: Escape closes, focus moves in and returns.
+   - [x] A plain "Guide" menu lists every section and project, so nobody has to chase a
          cloud. Clouds pause under the pointer.
 3. **Day and night**
-   - [ ] Light by default whatever the system says, with a toggle that is remembered.
-   - [ ] Light: a paper-sky intro and the daytime meadow. Dark: the star field and the same
+   - [x] Light by default whatever the system says, with a toggle that is remembered.
+   - [x] Light: a paper-sky intro and the daytime meadow. Dark: the star field and the same
          meadow at night (moon, stars, lit signs).
 4. **True content**
-   - [ ] Real screenshots and live links on every billboard.
-   - [ ] Dates, city and project write-ups match the current site. The page says what it
+   - [x] Real screenshots and live links on every billboard.
+   - [x] Dates, city and project write-ups match the current site. The page says what it
          is: the previous portfolio, kept online.
 5. **Proof**
-   - [ ] Geometry, star physics and theme logic moved into pure modules with unit tests.
-   - [ ] Component tests for the controls, and a browser test that walks the spiral.
-   - [ ] ESLint with the accessibility rules. One lockfile.
-   - [ ] CI runs lint, tests, build and the browser test on every PR; deploy needs them.
-   - [ ] README with screenshots, an architecture note and a limits section.
+   - [x] Geometry, star physics and theme logic moved into pure modules with unit tests.
+   - [x] Component tests for the controls, and a browser test that walks the spiral.
+   - [x] ESLint with the accessibility rules. One lockfile.
+   - [x] CI runs lint, tests, build and the browser test on every PR; deploy needs them.
+   - [x] README with screenshots, an architecture note and a limits section.
 
 ## What gets cut
 
