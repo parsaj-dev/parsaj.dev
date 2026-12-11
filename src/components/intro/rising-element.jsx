@@ -2,7 +2,7 @@
 // header. Holds the onArrived callback in a ref so re-renders from the parent
 // (which happen every frame while the character walks) don't reset the tween.
 
-import React from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export default function RisingElement({
   from,
@@ -12,12 +12,12 @@ export default function RisingElement({
   children,
   scale = 1,
 }) {
-  const [t, setT] = React.useState(0);
-  const arrivedRef = React.useRef(false);
-  const onArrivedRef = React.useRef(onArrived);
-  React.useEffect(() => { onArrivedRef.current = onArrived; }, [onArrived]);
+  const [t, setT] = useState(0);
+  const arrivedRef = useRef(false);
+  const onArrivedRef = useRef(onArrived);
+  useEffect(() => { onArrivedRef.current = onArrived; }, [onArrived]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     let raf;
     const start = performance.now();
     const tick = (now) => {

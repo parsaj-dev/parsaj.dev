@@ -1,8 +1,15 @@
 // Billboards on the portfolio scene. The accent color is shared with the
-// matching read-more panel in ./content.js (so the project's "color" stays
+// matching read-more panel in ./content.jsx (so the project's "color" stays
 // consistent between billboard and modal).
+//
+// `links` are the buttons on an opened billboard: `live` is something a
+// visitor can use right now, `code` is the public repository.
 
-import teamupShot from '../assets/projects/teamup.png';
+import teamupShot from '../assets/projects/teamup-720.webp';
+import inktonerShot from '../assets/projects/itm-page-720.webp';
+import demureShot from '../assets/projects/demure-720.webp';
+import naturalQueriesShot from '../assets/projects/nq-ask-720.webp';
+import pixelShot from '../assets/projects/pixel-720.webp';
 
 export const PROJECTS = [
   {
@@ -10,10 +17,10 @@ export const PROJECTS = [
     name: 'TeamUp',
     tagline: 'Cross-disciplinary team matching for students',
     description:
-      'A platform for students to find teammates and mentors from outside their own major, built solo as a SAIT capstone in 4 months. NestJS and PostgreSQL backend, a React frontend translated from a team of designers’ Figma, AI-powered skill matching via Google Gemini, and a full deployment on AWS.',
-    link: 'https://teamup.parsaj.dev',
+      'A platform for students to find teammates and mentors from outside their own major. My SAIT capstone, built in 4 months as the only developer on a team with four designers: a NestJS and PostgreSQL API, a React frontend built from their Figma, skill matching with a language model, and the deploy on AWS.',
+    links: { code: 'https://github.com/parsaj-dev/TeamUp-Backend' },
     shot: teamupShot,
-    tech: ['React', 'TypeScript', 'NestJS', 'PostgreSQL', 'AWS', 'Gemini'],
+    tech: ['React', 'TypeScript', 'NestJS', 'PostgreSQL', 'AWS'],
     accent: '#e98a3a',
     pos: { left: '7%', top: '36%' },
     rotate: -3,
@@ -22,11 +29,12 @@ export const PROJECTS = [
   {
     id: 'inktoner',
     name: 'Ink, Toner & Moore',
-    tagline: 'Internal ops app for a local print shop',
+    tagline: 'The app a print shop runs its counter on',
     description:
-      'A purpose-built internal web app that replaced manual processes and third-party workarounds at a local print and shipping store. PDF receipt generation with destination-based tax math, inventory tracking, a customer order portal, and a unified package tracker covering FedEx, Purolator, and UPS.',
-    link: '#',
-    tech: ['React', 'TypeScript', 'Vite', 'Tailwind', 'Firebase'],
+      'A purpose-built web app that replaced paper and third-party workarounds at a Calgary print and shipping shop. PDF receipts with destination-based tax, key and cartridge inventory, a customer portal for refill status, and one parcel tracker for UPS, FedEx and Purolator.',
+    links: { live: 'https://inktonermoore.ca' },
+    shot: inktonerShot,
+    tech: ['React', 'TypeScript', 'Firebase', 'Cloudflare Workers'],
     accent: '#3a8ec7',
     pos: { right: '6%', top: '31%' },
     rotate: 4,
@@ -34,12 +42,16 @@ export const PROJECTS = [
   },
   {
     id: 'schedule',
-    name: 'SAIT Demure Selection',
-    tagline: 'Generate every viable SAIT timetable',
+    name: 'Demure',
+    tagline: 'Every timetable that fits, ranked',
     description:
-      'A client-side schedule generator for SAIT students. Drop in a CSV of course sections and get every non-conflicting weekly timetable, ranked by your preferences for days off, time of day, delivery mode, and how tightly packed each day is.',
-    link: '#',
-    tech: ['React', 'TypeScript', 'Vite', 'Mantine UI'],
+      'A schedule builder for students. Load the sections on offer, pick your courses, and it searches every combination for conflict-free timetables, ranked by what you care about: days off, time of day, delivery mode, gaps. Runs entirely in the browser.',
+    links: {
+      live: 'https://demurecs.parsaj.dev',
+      code: 'https://github.com/parsaj-dev/DemureCourseSelection',
+    },
+    shot: demureShot,
+    tech: ['React', 'TypeScript', 'Vite', 'Mantine UI', 'Vitest'],
     accent: '#7c5cc7',
     pos: { left: '8%', bottom: '6%' },
     rotate: 2,
@@ -48,23 +60,28 @@ export const PROJECTS = [
   {
     id: 'nl2sql',
     name: 'Natural Queries',
-    tagline: 'Learn SQL by asking questions',
+    tagline: 'Ask real data a question in plain English',
     description:
-      'A frontend prototype for an interactive SQL learning app. A Playground mode that translates plain-English questions into SQL against a groundwater dataset, and a guided Story Mode with multi-chapter scenarios, hints, validation, and step-by-step explanations of the SQL in play.',
-    link: '#',
-    tech: ['React', 'TypeScript', 'Vite', 'Mantine UI', 'Mermaid.js'],
+      'Type a question about Alberta’s water-well records and get an answer from the real data, along with the SQL that produced it. The query is written by an API, checked before it is shown, and run in your browser with DuckDB on Parquet files.',
+    links: {
+      live: 'https://naturalqueries.parsaj.dev',
+      code: 'https://github.com/parsaj-dev/natural-queries',
+    },
+    shot: naturalQueriesShot,
+    tech: ['React', 'TypeScript', 'Python', 'FastAPI', 'DuckDB'],
     accent: '#3aa07a',
     pos: { right: '12%', bottom: '10%' },
     rotate: -2,
     kind: 'book',
   },
   {
-    id: 'parsajdev',
-    name: 'parsaj.dev',
-    tagline: 'The site you are reading right now',
+    id: 'pixel',
+    name: 'pixel.parsaj.dev',
+    tagline: 'The site you are standing in',
     description:
-      'An interactive portfolio that takes some cues from Stardew Valley and the weirder corners of the early web. A gravity-warped star field you can mess with, a spiral intro you walk along, and a little pastoral landing scene with billboards, clouds, and a pond. All on a single React page.',
-    link: 'https://parsaj.dev',
+      'My 2026 portfolio, kept online as a project. A star field that bends around your pointer, a spiral intro you walk along, and this little meadow with billboards, clouds and a pond, by day or by night. All of the scenery is drawn in code, with no UI library.',
+    links: { code: 'https://github.com/parsaj-dev/parsaj.dev' },
+    shot: pixelShot,
     tech: ['React', 'Vite', 'Canvas', 'SVG'],
     accent: '#d18a4a',
     pos: { left: '40%', bottom: '4%' },

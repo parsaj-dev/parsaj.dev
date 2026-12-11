@@ -6,12 +6,11 @@
 // A pond shows up midway as a "rest stop". The sky scrolls with the rest of
 // the page, so once the user is past it the cloud nav is no longer visible.
 //
-// Reuses every sprite, the Pond, the ProjectSign/Post billboard, FogPanel, and
-// the DriftCloud component from the desktop scene. Only layout differs.
+// Reuses every sprite, the Pond, the ProjectSign/Post billboard and the
+// DriftCloud component from the desktop scene. Only layout differs.
 
-import React from 'react';
+import { useMemo, useState } from 'react';
 import { PROJECTS } from '../../data/projects.js';
-import { PROJECT_DETAILS } from '../../data/content.jsx';
 import {
   PixelTree,
   PixelFlower,
@@ -21,7 +20,7 @@ import {
 } from '../pixel/decor.jsx';
 import Pond from './pond.jsx';
 import { ProjectSign, ProjectPost } from './project-billboard.jsx';
-import FogPanel from './fog-panel.jsx';
+import NightSky from './night-sky.jsx';
 import { DriftCloud } from './clouds-layer.jsx';
 
 // ── Layout constants ─────────────────────────────────────────────────────────
@@ -40,7 +39,7 @@ const VIGNETTES = [
   { id: 'inktoner',  side: 'right',  y: 660,  decor: 'cool' },
   { id: 'schedule',  side: 'left',   y: 1260, decor: 'cool' },
   { id: 'nl2sql',    side: 'right',  y: 1620, decor: 'warm' },
-  { id: 'parsajdev', side: 'center', y: 1980, decor: 'mix'  },
+  { id: 'pixel',     side: 'center', y: 1980, decor: 'mix'  },
 ];
 
 // Path waypoints, derived from VIGNETTES so a vignette's y only lives in one
@@ -105,11 +104,11 @@ const HILL_TREES = [
 // opposite edges and drift the same way (reads like a small convoy). Middle
 // lane carries the one ltr cloud so adjacent lanes always alternate direction.
 const MOBILE_CLOUDS = [
-  { id: 'about',        label: 'About Me',     accent: '#d18a4a', top: '10%', duration: 38, delay: 0,  scale: 0.55, dir: 'ltr' },
-  { id: 'skills',       label: 'Skills',       accent: '#3aa07a', top: '26%', duration: 36, delay: 6,  scale: 0.50, dir: 'rtl' },
-  { id: 'experiences',  label: 'Experiences',  accent: '#3a8ec7', top: '42%', duration: 50, delay: 12, scale: 0.55, dir: 'ltr' },
-  { id: 'certificates', label: 'Certificates', accent: '#e98a3a', top: '26%', duration: 48, delay: 28, scale: 0.55, dir: 'rtl' },
-  { id: 'education',    label: 'Education',    accent: '#7c5cc7', top: '10%', duration: 42, delay: 22, scale: 0.50, dir: 'ltr' },
+  { id: 'about',        label: 'About Me',     accent: '#d18a4a', top: '10%', duration: 38, delay: 0,  scale: 0.85, dir: 'ltr' },
+  { id: 'skills',       label: 'Skills',       accent: '#3aa07a', top: '26%', duration: 36, delay: 6,  scale: 0.85, dir: 'rtl' },
+  { id: 'experiences',  label: 'Experiences',  accent: '#3a8ec7', top: '42%', duration: 50, delay: 12, scale: 0.85, dir: 'ltr' },
+  { id: 'certificates', label: 'Certificates', accent: '#e98a3a', top: '26%', duration: 48, delay: 28, scale: 0.85, dir: 'rtl' },
+  { id: 'education',    label: 'Education',    accent: '#7c5cc7', top: '10%', duration: 42, delay: 22, scale: 0.85, dir: 'ltr' },
 ];
 
 // Ambient butterflies at fixed y-rows in the meadow.
@@ -148,6 +147,7 @@ function fireflyStyle(i, originY) {
     animation: `floatBob ${6 + (i % 5)}s ease-in-out infinite alternate, twinkleDot 2.${i % 9}s ease-in-out infinite`,
     animationDelay: `-${i * 0.4}s`,
     pointerEvents: 'none',
+    zIndex: 6, // above the night tint
   };
 }
 
@@ -169,8 +169,11 @@ function SkyStrip({ onCloudClick }) {
         background: 'linear-gradient(180deg, #84caff 0%, #b9e2ff 70%, #c5dec5 100%)',
       }}
     >
+      <NightSky height="100%" moon={{ top: '34%', right: '12%', scale: 4 }} />
+
       {/* sun haze */}
       <div
+        className="day-fade"
         style={{
           position: 'absolute',
           top: '10%',
@@ -180,7 +183,6 @@ function SkyStrip({ onCloudClick }) {
           borderRadius: '50%',
           background:
             'radial-gradient(circle, rgba(255,236,180,0.7) 0%, rgba(255,220,140,0.3) 40%, rgba(255,220,140,0) 70%)',
-          pointerEvents: 'none',
         }}
       />
 
@@ -244,7 +246,7 @@ function MeadowHills() {
 }
 
 function WindingPath() {
-  const d = React.useMemo(() => buildPathD(PATH_ANCHORS), []);
+  const d = useMemo(() => buildPathD(PATH_ANCHORS), []);
   return (
     <svg
       width="100%"
@@ -317,19 +319,17 @@ function Vignette({ v, expanded, onToggle, onReadMore }) {
 
 // ── Main component ───────────────────────────────────────────────────────────
 
-export default function MobilePortfolioScene({ visible }) {
-  const [expandedId, setExpandedId] = React.useState(null);
-  const [readMoreId, setReadMoreId] = React.useState(null);
-  const [openCloud,  setOpenCloud]  = React.useState(null);
+export default function MobilePortfolioScene({ visible, onOpenPanel }) {
+  const [expandedId, setExpandedId] = useState(null);
 
   return (
-    <div
+    <main
       style={{
         position: 'absolute',
         inset: 0,
         overflow: 'hidden',
         opacity: visible ? 1 : 0,
-        pointerEvents: visible ? 'auto' : 'none',
+        visibility: visible ? 'visible' : 'hidden',
         transition: 'opacity 0.6s ease',
       }}
     >
@@ -339,10 +339,10 @@ export default function MobilePortfolioScene({ visible }) {
           overflowY: 'auto',
           overflowX: 'hidden',
           WebkitOverflowScrolling: 'touch',
-          background: '#84caff',
+          background: 'var(--sky-top)',
         }}
       >
-        <SkyStrip onCloudClick={setOpenCloud} />
+        <SkyStrip onCloudClick={onOpenPanel} />
 
         <div
           style={{
@@ -379,7 +379,7 @@ export default function MobilePortfolioScene({ visible }) {
               v={v}
               expanded={expandedId === v.id}
               onToggle={() => setExpandedId(expandedId === v.id ? null : v.id)}
-              onReadMore={() => setReadMoreId(v.id)}
+              onReadMore={() => onOpenPanel(v.id)}
             />
           ))}
 
@@ -406,6 +406,9 @@ export default function MobilePortfolioScene({ visible }) {
             <div key={`ff-${i}`} style={fireflyStyle(i, 1100)} />
           ))}
 
+          {/* night: a blue layer multiplied over the whole meadow */}
+          <div className="night-fade night-tint" style={{ position: 'absolute', inset: 0, zIndex: 5 }} />
+
           {/* gentle vignette so the edges feel framed rather than abrupt */}
           <div
             style={{
@@ -418,10 +421,6 @@ export default function MobilePortfolioScene({ visible }) {
         </div>
       </div>
 
-      {readMoreId && PROJECT_DETAILS[readMoreId] && (
-        <FogPanel data={PROJECT_DETAILS[readMoreId]} onClose={() => setReadMoreId(null)} />
-      )}
-      {openCloud && <FogPanel contentKey={openCloud} onClose={() => setOpenCloud(null)} />}
-    </div>
+    </main>
   );
 }

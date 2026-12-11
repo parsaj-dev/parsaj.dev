@@ -1,0 +1,51 @@
+/* Read-more panels. Each panel sets two custom properties inline, from its
+   entry in data/content.jsx:
+     --panel-light   the pastel paper color used by day
+     --panel-accent  the entry's accent
+   Everything else is derived here, per theme. Accent text is darkened by day
+   and lightened by night so headings keep their contrast on either paper. */
+
+.fog-panel {
+  background: var(--panel-light);
+  --panel-accent-ink: color-mix(in srgb, var(--panel-accent) 62%, #1c1206);
+  --panel-bar: color-mix(in srgb, var(--panel-accent) 82%, #1c1206);
+}
+
+.fog-layer {
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--panel-light) 80%, transparent) 0%,
+    color-mix(in srgb, var(--panel-light) 33%, transparent) 30%,
+    transparent 70%
+  );
+}
+
+.fog-panel-body {
+  /* faint horizontal line texture for that "notebook paper" feel */
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 28px,
+    color-mix(in srgb, var(--panel-accent) 4%, transparent) 28px 29px
+  );
+}
+
+:root[data-theme='dark'] .fog-panel {
+  background: color-mix(in srgb, var(--panel-accent) 9%, #14172a);
+  --panel-accent-ink: color-mix(in srgb, var(--panel-accent) 60%, #ffffff);
+  --panel-bar: color-mix(in srgb, var(--panel-accent) 55%, #14172a);
+}
+
+:root[data-theme='dark'] .fog-layer {
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--panel-accent) 22%, #0a0d20) 0%,
+    color-mix(in srgb, var(--panel-accent) 10%, transparent) 30%,
+    transparent 70%
+  );
+}
+
+@media (max-width: 768px) {
+  .fog-panel-body {
+    padding: 16px 18px 22px !important;
+  }
+}

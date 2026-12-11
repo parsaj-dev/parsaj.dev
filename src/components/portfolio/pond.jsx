@@ -7,7 +7,7 @@
 // pond's wobbly outline, so splitting it would mean threading the same numbers
 // through several files for no real benefit.
 
-import React from 'react';
+import { useMemo } from 'react';
 
 // Wobble formula reused for every perimeter sample below. Tweak with care -
 // the lily pads, reeds, and pebbles all assume the same shape.
@@ -24,7 +24,7 @@ export default function Pond({ width = 320, height = 130 }) {
   const ry = height / 2 - 8;
 
   // Build the wobbly perimeter path once.
-  const pondPath = React.useMemo(() => {
+  const pondPath = useMemo(() => {
     const segs = 40;
     let d = '';
     for (let i = 0; i <= segs; i++) {

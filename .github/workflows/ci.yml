@@ -1,0 +1,67 @@
+name: CI and deploy
+
+# Every pull request and every push to main runs the checks. The deploy job
+# needs them, so nothing reaches pixel.parsaj.dev without passing lint, the
+# unit tests, a production build and the browser tests.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, unit tests, build, browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+      - name: Lint
+        run: yarn lint
+      - name: Unit and component tests
+        run: yarn test
+      - name: Install the test browser
+        run: yarn playwright install --with-deps chromium
+      - name: Build, serve and run the browser tests
+        run: yarn e2e
+      - name: Keep the Playwright traces if something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results
+          retention-days: 7
+      # `yarn e2e` built dist/ and tested exactly these files, so they are
+      # the ones that get published.
+      - name: Upload the tested build
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -4,6 +4,7 @@
 // Pure dressing - no state, no interactions. Lives behind everything else.
 
 import { PixelTree } from '../pixel/decor.jsx';
+import NightSky from './night-sky.jsx';
 
 const DISTANT_TREES = [
   ['8%',  '47%', 2],
@@ -30,8 +31,11 @@ export default function SkyAndHills() {
         }}
       />
 
+      <NightSky />
+
       {/* sun haze */}
       <div
+        className="day-fade"
         style={{
           position: 'absolute',
           top: '8%',
@@ -41,7 +45,6 @@ export default function SkyAndHills() {
           borderRadius: '50%',
           background:
             'radial-gradient(circle, rgba(255,236,180,0.7) 0%, rgba(255,220,140,0.3) 40%, rgba(255,220,140,0) 70%)',
-          pointerEvents: 'none',
         }}
       />
 

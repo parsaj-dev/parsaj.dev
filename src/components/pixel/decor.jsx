@@ -3,7 +3,6 @@
 // butterfly are slightly different shapes (drawn with explicit rects) since
 // they don't fit a uniform grid the same way.
 
-import React from 'react';
 import { PixelGrid } from './sprite.jsx';
 
 // ── Trees ────────────────────────────────────────────────────────────────────
